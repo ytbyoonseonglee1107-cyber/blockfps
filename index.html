@@ -52,23 +52,23 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 <div id="menu">
   <div id="card">
     <h1 class="t">BLOCK STRIKE</h1>
-    <p class="sub">블록 FPS · 방 코드를 친구에게 알려주면 같이 대전</p>
-    <div id="status"><i></i><span id="stxt">방에 들어가면 온라인 대전이 시작돼요</span><button id="copy" type="button" class="hide">코드 복사</button></div>
+    <p class="sub">블록 FPS · 접속하면 자동으로 다 같이 대전</p>
+    <div id="status"><i></i><span id="stxt">서버에 연결 중…</span></div>
     <div id="guns">
       <label class="gun"><input type="radio" name="gun" value="0" checked><svg viewBox="0 0 120 28"><path d="M8 12h70v-4h14v4h20v4H92v3H62l-6 8h-9l3-8H8z" fill="currentColor"/></svg><b class="t">돌격소총</b><span class="st">피해<i style="--v:40%"></i></span><span class="st">연사<i style="--v:95%"></i></span><span class="st">사거리<i style="--v:65%"></i></span></label>
       <label class="gun"><input type="radio" name="gun" value="1"><svg viewBox="0 0 120 28"><path d="M8 10h84v6H40l-8 10h-9l4-10H8zM50 17h34v5H50z" fill="currentColor"/></svg><b class="t">샷건</b><span class="st">피해<i style="--v:90%"></i></span><span class="st">연사<i style="--v:25%"></i></span><span class="st">사거리<i style="--v:20%"></i></span></label>
       <label class="gun"><input type="radio" name="gun" value="2"><svg viewBox="0 0 120 28"><path d="M4 13h90v3H4zM30 6h34v5H30zM20 16h30l-6 10h-9l2-10z" fill="currentColor"/></svg><b class="t">저격소총</b><span class="st">피해<i style="--v:100%"></i></span><span class="st">연사<i style="--v:10%"></i></span><span class="st">사거리<i style="--v:100%"></i></span></label>
     </div>
-    <div class="row">
+    <div>
       <label>닉네임<input id="nick" maxlength="14" placeholder="Player"></label>
-      <label>방 코드 (비우면 새 방)<input id="code" maxlength="12" placeholder="친구 코드 입력"></label>
+      
     </div>
     <div class="row">
       <label>그래픽<select id="qual"><option value="0">낮음 (가장 빠름)</option><option value="1" selected>보통</option><option value="2">높음</option></select></label>
       <label>감도<input id="sens" type="range" min="0.3" max="3" step="0.1" value="1.3"></label>
     </div>
     <label class="chk"><input id="auto" type="checkbox" checked>자동 발사 · 조준점이 적에 닿으면 자동으로 쏘고 조준이 살짝 끈적해짐</label>
-    <div class="row"><label>조작 방식<select id="ctl"><option value="auto">자동 감지</option><option value="touch">터치 버튼 (폰·태블릿)</option><option value="pc">키보드 + 마우스/터치패드</option></select></label><label class="chk"><input id="bots" type="checkbox" checked>혼자일 때 봇</label></div>
+    <label class="chk"><input id="bots" type="checkbox" checked>혼자일 때 봇</label>
     <button id="play" class="t">플레이</button>
     <p id="help">터치패드로 조준 · 탭 = 발사(돌격소총은 3점사) · F 꾹 = 연사 · 두 손가락 탭 또는 E = 조준경 · WASD 이동 · Space 점프 · Shift 달리기 · R 장전 · Tab 점수판 · Esc 로비</p>
   </div>
@@ -154,9 +154,9 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 {
 const $=id=>document.getElementById(id);
 let isTouch=false;const PC_HELP=$('help').textContent;
-function setTouch(v){isTouch=v;$('help').textContent=v?TOUCH_HELP:PC_HELP;if(v&&playing){$('touch').classList.remove('hide');if(document.pointerLockElement)document.exitPointerLock();}if(!v)$('touch').classList.add('hide');}
-function autoTouch(){const m=$('ctl').value;return m==='touch'||(m==='auto'&&(matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches||(navigator.maxTouchPoints>0&&/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))));}
-addEventListener('touchstart',()=>{if($('ctl').value==='auto'&&!isTouch)setTouch(true);},{capture:true,passive:true});
+function setTouch(v){isTouch=v;$('help').textContent=v?TOUCH_HELP:PC_HELP;if(v&&playing){$('touch').classList.remove('hide');if(document.pointerLockElement)document.exitPointerLock();}}
+function autoTouch(){return ((matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches||(navigator.maxTouchPoints>0&&/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))));}
+addEventListener('touchstart',()=>{if(!isTouch)setTouch(true);},{capture:true,passive:true});
 const TOUCH_HELP='왼쪽 드래그: 이동 · 오른쪽 드래그: 시점 · 발사 버튼을 누른 채 드래그하면 조준하며 사격 · 조준 버튼: 조준경';
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 $('nick').value=store.get('bs_nick')||'';
@@ -485,29 +485,32 @@ function leaveRoom(){
   if(peerObj){try{peerObj.destroy();}catch(e){}peerObj=null;}
   for(const r of remotes.values())scene.remove(r.g);remotes.clear();updateStatus();
 }
-function connectRoom(code){
+let slot=0,lastSnapAt=0;
+function connectRoom(code,k){
   if(typeof Peer==='undefined'){setMsg('온라인 모듈을 불러오지 못했어요 · 인터넷 연결 확인');return;}
-  leaveRoom();netName=code;setMsg('방 "'+code+'" 찾는 중…');
+  k=k|0;if(k>5)k=0;
+  leaveRoom();netName=code;slot=k;setMsg('서버에 연결 중…');
   const p=new Peer();peerObj=p;let done=false;
+  const fail=(m,next)=>{if(p!==peerObj)return;setMsg(m);retryT=setTimeout(next,2500);};
   p.on('open',id=>{
     if(p!==peerObj)return;myPeer=id;
-    const c=p.connect(PREFIX+code,{serialization:'json'});
-    const to=setTimeout(()=>{if(!done){done=true;becomeHost(code);}},6000);
+    const c=p.connect(PREFIX+code+'-'+k,{serialization:'json'});
+    const to=setTimeout(()=>{if(!done){done=true;becomeHost(code,k);}},4000);
     c.on('open',()=>{
-      if(done||p!==peerObj)return;done=true;clearTimeout(to);hostConn=c;isHost=false;net=adapter;buildSnap();setMsg('');
-      c.on('data',d=>{if(d&&d.t==='snap'&&d.s&&typeof d.s==='object'){states=d.s;buildSnap();updateStatus();}});
-      c.on('close',()=>{if(p!==peerObj)return;net=null;setMsg('방장 연결이 끊김 · 다시 연결 중…');retryT=setTimeout(()=>connectRoom(code),1000+Math.random()*2500);});
+      if(done||p!==peerObj)return;done=true;clearTimeout(to);hostConn=c;isHost=false;net=adapter;lastSnapAt=performance.now();buildSnap();setMsg('');
+      c.on('data',d=>{if(d&&d.t==='snap'&&d.s&&typeof d.s==='object'){states=d.s;lastSnapAt=performance.now();buildSnap();updateStatus();}});
+      c.on('close',()=>{if(p===peerObj){net=null;fail('방장 연결이 끊김 · 다시 연결 중…',()=>connectRoom(code,0));}});
     });
   });
   p.on('error',e=>{
     if(p!==peerObj)return;
-    if(e.type==='peer-unavailable'){if(!done){done=true;becomeHost(code);}}
-    else if(!done){done=true;setMsg('연결 실패 ('+e.type+') · 다시 시도 중…');retryT=setTimeout(()=>connectRoom(code),3000);}
+    if(e.type==='peer-unavailable'){if(!done){done=true;becomeHost(code,k);}}
+    else if(!done){done=true;fail('연결 실패 ('+e.type+') · 다시 시도 중…',()=>connectRoom(code,k));}
   });
 }
-function becomeHost(code){
+function becomeHost(code,k){
   if(peerObj){try{peerObj.destroy();}catch(e){}}
-  const p=new Peer(PREFIX+code);peerObj=p;hostConns=new Map();states={};
+  const p=new Peer(PREFIX+code+'-'+k);peerObj=p;hostConns=new Map();states={};
   p.on('open',id=>{if(p!==peerObj)return;myPeer=id;isHost=true;net=adapter;buildSnap();setMsg('');});
   p.on('connection',c=>{
     c.on('open',()=>hostConns.set(c.peer,c));
@@ -517,10 +520,11 @@ function becomeHost(code){
   p.on('disconnected',()=>{if(p===peerObj&&!p.destroyed){try{p.reconnect();}catch(e){}}});
   p.on('error',e=>{
     if(p!==peerObj)return;
-    if(e.type==='unavailable-id'){setMsg('방장 확인 중…');retryT=setTimeout(()=>connectRoom(code),1200+Math.random()*1500);}
-    else if(!isHost){setMsg('방 만들기 실패 ('+e.type+')');retryT=setTimeout(()=>connectRoom(code),3000);}
+    if(e.type==='unavailable-id'){setMsg('이전 방이 아직 남아 있어 다른 자리로 이동 중…');retryT=setTimeout(()=>connectRoom(code,k+1),300);}
+    else if(!isHost){setMsg('방 만들기 실패 ('+e.type+') · 다시 시도 중…');retryT=setTimeout(()=>connectRoom(code,k),2500);}
   });
 }
+setInterval(()=>{if(net&&!isHost&&hostConn&&performance.now()-lastSnapAt>4000){const c=netName;net=null;setMsg('방장 응답 없음 · 다시 연결 중…');connectRoom(c,0);}},1000);
 function syncRemotes(now){
   if(!net)return;const list=net.peers();if(list===lastSnap)return;lastSnap=list;
   const here=new Set();
@@ -570,13 +574,14 @@ function sendPresence(now){
 }
 function updateStatus(){
   const st=$('status');
-  if(!net){st.className='';$('stxt').textContent=statusMsg+' · 지금은 봇과 연습';$('info').textContent=netName?'방 '+netName+' · 연결 중':'오프라인';return;}
+  if(!net){st.className='';$('stxt').textContent=statusMsg+' · 지금은 봇과 연습';$('info').textContent=netName?'연결 중…':'오프라인';return;}
   const n=snapArr.length;st.className='on';
-  $('copy').classList.remove('hide');$('stxt').textContent='방 코드 "'+netName+'" · '+n+'명 접속 · '+(isHost?'내가 방장':'참가 중');
-  $('info').textContent='방 '+netName+' · '+n+'명';
+  $('stxt').textContent='온라인 · '+n+'명 접속 중';
+  $('info').textContent='온라인 '+n+'명';
 }
 function setRoom(code){if(code&&code!==netName)connectRoom(code);}
 updateStatus();
+setTimeout(()=>setRoom('main'),200);
 
 /* ---------- HUD ---------- */
 function feed(a,b,mine){
@@ -615,11 +620,11 @@ $('play').addEventListener('click',()=>{
   me.name=cleanName($('nick').value.trim()||('Player'+Math.floor(Math.random()*900+100)));$('nick').value=me.name;
   const g=selGun();if(g!==wi){wi=g;ammo[wi]=GUNS[wi].mag;reloadT=0;cd=.3;}
   store.set('bs_nick',me.name);store.set('bs_q',$('qual').value);store.set('bs_s2',$('sens').value);store.set('bs_gun',String(wi));store.set('bs_auto',$('auto').checked?'1':'0');applyQuality();
-  let code=$('code').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);if(!code){code=netName||Math.random().toString(36).slice(2,7);}$('code').value=code;setRoom(code);
+  if(!net&&!peerObj)setRoom('main');
   if(!spawned)respawn();
   playing=true;$('menu').classList.add('hide');$('hud').classList.remove('hide');
-  if(isTouch)$('touch').classList.remove('hide');
-  else if(lockOK){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{lockOK=false;});}catch(e){lockOK=false;}}
+  $('touch').classList.remove('hide');
+  if(!isTouch&&lockOK){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{lockOK=false;});}catch(e){lockOK=false;}}
 });
 document.addEventListener('pointerlockerror',()=>{lockOK=false;});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas&&playing&&!isTouch&&lockOK)openMenu();});
@@ -656,6 +661,7 @@ function look(dx,dy){const s=.0055*+$('sens').value*(camera.fov/75)*($('auto').c
 const tl=$('tl');
 tl.addEventListener('pointerdown',e=>{
   e.preventDefault();
+  if(e.pointerType==='mouse'){if(playing&&!isTouch&&lockOK&&document.pointerLockElement!==canvas){try{canvas.requestPointerLock();}catch(_){}}return;}
   if(e.clientX<innerWidth*.45&&joy.id===null){joy.id=e.pointerId;joy.cx=e.clientX;joy.cy=e.clientY;const j=$('joy');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.classList.remove('hide');}
   else if(lookId===null){lookId=e.pointerId;lx=e.clientX;ly=e.clientY;}
   tl.setPointerCapture(e.pointerId);
@@ -674,11 +680,8 @@ tbtn('bAds',()=>{if(!me.dead&&reloadT<=0)ads=!ads;});
 tbtn('bSb',()=>showSb(!sbOpen));
 tbtn('bMenu',()=>openMenu());
 
-$('copy').addEventListener('click',()=>{const t=netName;try{navigator.clipboard.writeText(t).then(()=>{$('copy').textContent='복사됨';setTimeout(()=>$('copy').textContent='코드 복사',1200);},()=>{});}catch(e){}});
 
-if(store.get('bs_ctl'))$('ctl').value=store.get('bs_ctl');
 setTouch(autoTouch());
-$('ctl').addEventListener('change',()=>{store.set('bs_ctl',$('ctl').value);setTouch(autoTouch());});
 
 /* ---------- loop ---------- */
 let last=performance.now(),orbit=0,fpsN=0,fpsT=last,fps=60;
