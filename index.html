@@ -486,7 +486,7 @@ function leaveRoom(){
   for(const r of remotes.values())scene.remove(r.g);remotes.clear();updateStatus();
 }
 let slot=0,lastSnapAt=0;
-function connectRoom(code,k){
+function connectRoom(code,k,stale){
   if(typeof Peer==='undefined'){setMsg('온라인 모듈을 불러오지 못했어요 · 인터넷 연결 확인');return;}
   k=k|0;if(k>5)k=0;
   leaveRoom();netName=code;slot=k;setMsg('서버에 연결 중…');
@@ -495,7 +495,7 @@ function connectRoom(code,k){
   p.on('open',id=>{
     if(p!==peerObj)return;myPeer=id;
     const c=p.connect(PREFIX+code+'-'+k,{serialization:'json'});
-    const to=setTimeout(()=>{if(!done){done=true;becomeHost(code,k);}},4000);
+    const to=setTimeout(()=>{if(!done){done=true;if(stale)connectRoom(code,k+1);else becomeHost(code,k);}},5000);
     c.on('open',()=>{
       if(done||p!==peerObj)return;done=true;clearTimeout(to);hostConn=c;isHost=false;net=adapter;lastSnapAt=performance.now();buildSnap();setMsg('');
       c.on('data',d=>{if(d&&d.t==='snap'&&d.s&&typeof d.s==='object'){states=d.s;lastSnapAt=performance.now();buildSnap();updateStatus();}});
@@ -520,7 +520,7 @@ function becomeHost(code,k){
   p.on('disconnected',()=>{if(p===peerObj&&!p.destroyed){try{p.reconnect();}catch(e){}}});
   p.on('error',e=>{
     if(p!==peerObj)return;
-    if(e.type==='unavailable-id'){setMsg('이전 방이 아직 남아 있어 다른 자리로 이동 중…');retryT=setTimeout(()=>connectRoom(code,k+1),300);}
+    if(e.type==='unavailable-id'){setMsg('다른 플레이어 방에 들어가는 중…');retryT=setTimeout(()=>connectRoom(code,k,true),200+Math.random()*400);}
     else if(!isHost){setMsg('방 만들기 실패 ('+e.type+') · 다시 시도 중…');retryT=setTimeout(()=>connectRoom(code,k),2500);}
   });
 }
@@ -576,7 +576,7 @@ function updateStatus(){
   const st=$('status');
   if(!net){st.className='';$('stxt').textContent=statusMsg+' · 지금은 봇과 연습';$('info').textContent=netName?'연결 중…':'오프라인';return;}
   const n=snapArr.length;st.className='on';
-  $('stxt').textContent='온라인 · '+n+'명 접속 중';
+  $('stxt').textContent='온라인 · '+n+'명 접속 중 ('+(isHost?'호스트':'참가')+' #'+slot+')';
   $('info').textContent='온라인 '+n+'명';
 }
 function setRoom(code){if(code&&code!==netName)connectRoom(code);}
